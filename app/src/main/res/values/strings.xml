@@ -819,6 +819,15 @@
     <string name="conversation_error_attachment_too_large">An attachment can be at most 20 MB.</string>
     <string name="conversation_error_attachment_type">This type of file cannot be attached.</string>
     <string name="conversation_error_attachment_unreadable">Unable to read the file. Try again.</string>
+    <string name="voice_message_record">Record voice message</string>
+    <string name="voice_message_recording">Recording</string>
+    <string name="voice_message_stop">Stop recording</string>
+    <string name="voice_message_delete">Delete recording</string>
+    <string name="voice_message_send">Send voice message</string>
+    <string name="voice_message_recorded">Voice message, %1$s</string>
+    <string name="voice_message_error_unavailable">Unable to record. Try again.</string>
+    <string name="voice_message_error_too_short">The recording is too short.</string>
+    <string name="voice_message_error_microphone_denied">Allow microphone access in the app settings to record a voice message.</string>
     <string name="conversation_error_download_network_unavailable">Unable to download. Check your connection.</string>
     <string name="conversation_error_download_unknown">Unable to download. Try again later.</string>
     <string name="conversation_error_open_attachment">No app on this device can open this file.</string>

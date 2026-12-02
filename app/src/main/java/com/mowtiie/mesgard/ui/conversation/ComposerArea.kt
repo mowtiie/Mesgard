@@ -18,21 +18,28 @@ internal fun ComposerArea(
     onSendClicked: () -> Unit,
     onAttachmentsPicked: (List<PickedAttachment>) -> Unit,
     onAttachmentRemoved: (String) -> Unit,
+    voice: VoiceComposer,
 ) {
     if (edit.isEditing) {
         EditComposer(edit, editActions)
     } else if (uiState.canPost) {
-        MentionSuggestions(mentions.suggestions, onMentionSelected)
+        if (!voice.state.isRecordingBarShown) MentionSuggestions(mentions.suggestions, onMentionSelected)
         reply?.let { ReplyBar(it, onDrop = onReplyDropped) }
-        MessageComposer(
-            draft = uiState.draft,
-            attachments = uiState.attachments,
-            canSend = uiState.canSend,
-            onDraftChanged = onDraftChanged,
-            onSendClicked = onSendClicked,
-            onAttachmentsPicked = onAttachmentsPicked,
-            onAttachmentRemoved = onAttachmentRemoved,
-        )
+        if (voice.state.isRecordingBarShown) {
+            VoiceRecorderBar(voice.state.recorder, voice.actions)
+        } else {
+            MessageComposer(
+                draft = uiState.draft,
+                attachments = uiState.attachments,
+                canSend = uiState.canSend,
+                canRecordVoice = voice.state.canStartRecording,
+                onDraftChanged = onDraftChanged,
+                onSendClicked = onSendClicked,
+                onRecordClicked = voice.onRecordClicked,
+                onAttachmentsPicked = onAttachmentsPicked,
+                onAttachmentRemoved = onAttachmentRemoved,
+            )
+        }
     } else {
         ReadOnlyNotice(uiState.type.readOnlyMessageResource())
     }

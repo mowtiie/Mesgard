@@ -17,6 +17,9 @@ internal enum class ConversationError {
     DOWNLOAD_NETWORK_UNAVAILABLE,
     DOWNLOAD_UNKNOWN,
     TOO_MANY_PINS,
+    VOICE_RECORDING_UNAVAILABLE,
+    VOICE_RECORDING_TOO_SHORT,
+    MICROPHONE_PERMISSION_DENIED,
 }
 
 internal data class ConversationUiState(

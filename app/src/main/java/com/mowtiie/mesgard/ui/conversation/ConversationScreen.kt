@@ -2,7 +2,7 @@ package com.mowtiie.mesgard.ui.conversation
 
 import android.content.ClipData
 import android.os.Build
-import androidx.annotation.StringRes
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -83,6 +83,7 @@ internal fun ConversationScreenRoute(
     pinsViewModel: PinsViewModel = hiltViewModel(),
     selectionViewModel: MessageSelectionViewModel = hiltViewModel(),
     reportViewModel: ReportMessageViewModel = hiltViewModel(),
+    voiceViewModel: VoiceMessageViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val downloads by downloadsViewModel.uiState.collectAsStateWithLifecycle()
@@ -94,11 +95,15 @@ internal fun ConversationScreenRoute(
             groupViewModel.onGroupOpened()
         }
     }
+    val activity = LocalActivity.current
     LifecycleResumeEffect(viewModel) {
         viewModel.onVisibilityChanged(true)
         actionsViewModel.onOpened()
         pinsViewModel.onRefresh()
-        onPauseOrDispose { viewModel.onVisibilityChanged(false) }
+        onPauseOrDispose {
+            viewModel.onVisibilityChanged(false)
+            voiceViewModel.onScreenPaused(isChangingConfigurations = activity?.isChangingConfigurations == true)
+        }
     }
     val messageActions by actionsViewModel.uiState.collectAsStateWithLifecycle()
     if (messageActions.messagesToDelete.isNotEmpty()) {
@@ -116,6 +121,8 @@ internal fun ConversationScreenRoute(
     val searchState by searchViewModel.uiState.collectAsStateWithLifecycle()
     val pins by pinsViewModel.uiState.collectAsStateWithLifecycle()
     val selectedIds by selectionViewModel.selected.collectAsStateWithLifecycle()
+    val voice by voiceViewModel.uiState.collectAsStateWithLifecycle()
+    val startRecording = rememberRecordingStarter(voiceViewModel::onRecordRequested, voiceViewModel::onMicrophoneDenied)
     // Remembered, so typing in the composer does not rebuild every message bubble.
     val selectionCallbacks = remember {
         MessageSelectionCallbacks(
@@ -141,7 +148,9 @@ internal fun ConversationScreenRoute(
         )
     }
     ConversationScreen(
-        uiState = uiState.copy(error = uiState.error ?: messageActions.error ?: edit.error ?: pins.error),
+        uiState = uiState.copy(
+            error = uiState.error ?: messageActions.error ?: edit.error ?: pins.error ?: voice.error,
+        ),
         pins = pins.pins,
         edit = edit,
         reply = reply,
@@ -192,7 +201,20 @@ internal fun ConversationScreenRoute(
             actionsViewModel.onErrorShown()
             editViewModel.onErrorShown()
             pinsViewModel.onErrorShown()
+            voiceViewModel.onErrorShown()
         },
+        voice = VoiceComposer(
+            state = voice,
+            onRecordClicked = startRecording,
+            actions = VoiceRecorderActions(
+                onStop = voiceViewModel::onStopClicked,
+                onDiscard = voiceViewModel::onDiscardClicked,
+                onSend = {
+                    voiceViewModel.onSendClicked(reply?.messageId)
+                    replyViewModel.onReplyDropped()
+                },
+            ),
+        ),
         modifier = modifier,
     )
 }
@@ -222,6 +244,7 @@ internal fun ConversationScreen(
     onMuteChanged: (Boolean) -> Unit,
     groupInfo: GroupInfoAction,
     onErrorShown: () -> Unit,
+    voice: VoiceComposer,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -338,6 +361,7 @@ internal fun ConversationScreen(
                 onSendClicked = onSendClicked,
                 onAttachmentsPicked = onAttachmentsPicked,
                 onAttachmentRemoved = onAttachmentRemoved,
+                voice = voice,
             )
         }
     }
@@ -491,22 +515,6 @@ private fun LoadingOlderIndicator() {
 private fun LazyListState.isNearEnd(): Boolean {
     val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull() ?: return false
     return lastVisible.index >= layoutInfo.totalItemsCount - LOAD_OLDER_THRESHOLD
-}
-
-@StringRes
-private fun ConversationError.messageResource(): Int = when (this) {
-    ConversationError.NETWORK_UNAVAILABLE -> R.string.refresh_error_network_unavailable
-    ConversationError.UNKNOWN -> R.string.refresh_error_unknown
-    ConversationError.TOO_MANY_PINS -> R.string.pin_error_too_many
-    ConversationError.MESSAGE_TOO_LONG -> R.string.conversation_error_message_too_long
-    ConversationError.NOT_SIGNED_IN -> R.string.conversation_error_not_signed_in
-    ConversationError.CONVERSATION_UNAVAILABLE -> R.string.conversation_error_unavailable
-    ConversationError.TOO_MANY_ATTACHMENTS -> R.string.conversation_error_too_many_attachments
-    ConversationError.ATTACHMENT_TOO_LARGE -> R.string.conversation_error_attachment_too_large
-    ConversationError.ATTACHMENT_TYPE_NOT_ALLOWED -> R.string.conversation_error_attachment_type
-    ConversationError.ATTACHMENT_UNREADABLE -> R.string.conversation_error_attachment_unreadable
-    ConversationError.DOWNLOAD_NETWORK_UNAVAILABLE -> R.string.conversation_error_download_network_unavailable
-    ConversationError.DOWNLOAD_UNKNOWN -> R.string.conversation_error_download_unknown
 }
 
 @Composable

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,8 +53,10 @@ internal fun MessageComposer(
     draft: String,
     attachments: List<PickedAttachment>,
     canSend: Boolean,
+    canRecordVoice: Boolean,
     onDraftChanged: (String) -> Unit,
     onSendClicked: () -> Unit,
+    onRecordClicked: () -> Unit,
     onAttachmentsPicked: (List<PickedAttachment>) -> Unit,
     onAttachmentRemoved: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -71,11 +74,21 @@ internal fun MessageComposer(
                 trailingIcon = { AttachButton(pickers) },
                 modifier = Modifier.weight(1f).semantics { contentDescription = messageLabel },
             )
-            FilledIconButton(onClick = onSendClicked, enabled = canSend, modifier = Modifier.size(MessageFieldHeight)) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.Send,
-                    contentDescription = stringResource(R.string.send_message),
-                )
+            if (canRecordVoice && draft.isEmpty() && attachments.isEmpty()) {
+                FilledIconButton(onClick = onRecordClicked, modifier = Modifier.size(MessageFieldHeight)) {
+                    Icon(Icons.Outlined.Mic, contentDescription = stringResource(R.string.voice_message_record))
+                }
+            } else {
+                FilledIconButton(
+                    onClick = onSendClicked,
+                    enabled = canSend,
+                    modifier = Modifier.size(MessageFieldHeight),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.Send,
+                        contentDescription = stringResource(R.string.send_message),
+                    )
+                }
             }
         }
     }
@@ -151,8 +164,10 @@ private fun MessageComposerPreview() {
             draft = "Hello",
             attachments = listOf(PickedAttachment("content://a", "report.pdf")),
             canSend = true,
+            canRecordVoice = true,
             onDraftChanged = {},
             onSendClicked = {},
+            onRecordClicked = {},
             onAttachmentsPicked = {},
             onAttachmentRemoved = {},
         )

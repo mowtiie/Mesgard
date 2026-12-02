@@ -189,7 +189,7 @@ internal fun RefreshError.toError() = when (this) {
     RefreshError.UNKNOWN -> ConversationError.UNKNOWN
 }
 
-private fun SendRejection.toError() = when (this) {
+internal fun SendRejection.toError() = when (this) {
     SendRejection.EMPTY_MESSAGE -> ConversationError.UNKNOWN
     SendRejection.MESSAGE_TOO_LONG -> ConversationError.MESSAGE_TOO_LONG
     SendRejection.NOT_SIGNED_IN -> ConversationError.NOT_SIGNED_IN
