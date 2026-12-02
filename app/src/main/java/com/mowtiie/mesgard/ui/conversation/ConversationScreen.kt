@@ -84,9 +84,12 @@ internal fun ConversationScreenRoute(
     selectionViewModel: MessageSelectionViewModel = hiltViewModel(),
     reportViewModel: ReportMessageViewModel = hiltViewModel(),
     voiceViewModel: VoiceMessageViewModel = hiltViewModel(),
+    playbackViewModel: VoicePlaybackViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val downloads by downloadsViewModel.uiState.collectAsStateWithLifecycle()
+    val downloadState by downloadsViewModel.uiState.collectAsStateWithLifecycle()
+    val playback by playbackViewModel.playback.collectAsStateWithLifecycle()
+    val downloads = downloadState.copy(playback = playback)
     val group by groupViewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(uiState.showSenderNames) { if (uiState.showSenderNames) groupViewModel.onGroupConversationShown() }
     LaunchedEffect(group.groupId) {
@@ -102,7 +105,9 @@ internal fun ConversationScreenRoute(
         pinsViewModel.onRefresh()
         onPauseOrDispose {
             viewModel.onVisibilityChanged(false)
-            voiceViewModel.onScreenPaused(isChangingConfigurations = activity?.isChangingConfigurations == true)
+            val isChangingConfigurations = activity?.isChangingConfigurations == true
+            voiceViewModel.onScreenPaused(isChangingConfigurations)
+            playbackViewModel.onScreenPaused(isChangingConfigurations)
         }
     }
     val messageActions by actionsViewModel.uiState.collectAsStateWithLifecycle()
@@ -145,6 +150,13 @@ internal fun ConversationScreenRoute(
             onAttachmentClick = downloadsViewModel::onAttachmentClicked,
             onImageShown = downloadsViewModel::onImageShown,
             onRetryDownload = downloadsViewModel::onRetryDownload,
+            voice = VoiceMessageActions(
+                onShown = downloadsViewModel::onVoiceMessageShown,
+                onPlayClicked = playbackViewModel::onPlayClicked,
+                onSeek = playbackViewModel::onSeek,
+                onSpeedClicked = playbackViewModel::onSpeedClicked,
+                onRetryDownload = downloadsViewModel::onRetryDownload,
+            ),
         )
     }
     ConversationScreen(

@@ -6,6 +6,7 @@ import com.mowtiie.mesgard.domain.model.Attachment
 import com.mowtiie.mesgard.domain.model.DownloadResult
 import com.mowtiie.mesgard.domain.model.RefreshError
 import com.mowtiie.mesgard.domain.repository.AttachmentRepository
+import com.mowtiie.mesgard.domain.voice.PlaybackState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ internal data class AttachmentDownloadsUiState(
     val failedIds: Set<String> = emptySet(),
     val attachmentToOpen: Attachment? = null,
     val error: ConversationError? = null,
+    val playback: PlaybackState = PlaybackState(),
 )
 
 @HiltViewModel
@@ -36,7 +38,12 @@ internal class AttachmentDownloadsViewModel @Inject constructor(private val repo
     }
 
     /** Images are downloaded as soon as they scroll into view. A failed one waits for the user to retry. */
-    fun onImageShown(attachment: Attachment) {
+    fun onImageShown(attachment: Attachment) = downloadWhenShown(attachment)
+
+    /** A voice message is small, so it downloads when it scrolls into view and plays at once when tapped. */
+    fun onVoiceMessageShown(attachment: Attachment) = downloadWhenShown(attachment)
+
+    private fun downloadWhenShown(attachment: Attachment) {
         if (attachment.localPath != null || attachment.id in mutableState.value.failedIds) return
         viewModelScope.launch { download(attachment) }
     }

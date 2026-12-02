@@ -65,11 +65,20 @@ internal fun AttachmentList(
     onImageClick: (Attachment) -> Unit,
     onImageShown: (Attachment) -> Unit,
     onRetryDownload: (Attachment) -> Unit,
+    voice: VoiceMessageActions,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ItemSpacing)) {
         attachments.forEach { attachment ->
-            if (attachment.isImage) {
+            if (attachment.isVoiceMessage) {
+                VoiceMessageAttachment(
+                    attachment,
+                    downloads.playback,
+                    isDownloading = attachment.id in downloads.downloadingIds,
+                    isFailed = attachment.id in downloads.failedIds,
+                    actions = voice,
+                )
+            } else if (attachment.isImage) {
                 ImageAttachment(
                     attachment,
                     attachment.id in downloads.failedIds,

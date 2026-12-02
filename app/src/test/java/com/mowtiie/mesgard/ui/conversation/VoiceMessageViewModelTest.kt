@@ -7,6 +7,7 @@ import com.mowtiie.mesgard.domain.repository.VoiceMessageRulesRepository
 import com.mowtiie.mesgard.domain.repository.VoiceMessageSender
 import com.mowtiie.mesgard.domain.voice.RecorderFailure
 import com.mowtiie.mesgard.domain.voice.RecorderState
+import com.mowtiie.mesgard.domain.voice.VoicePlayer
 import com.mowtiie.mesgard.domain.voice.VoiceRecorder
 import com.mowtiie.mesgard.domain.voice.VoiceRecording
 import com.mowtiie.mesgard.testing.MainDispatcherRule
@@ -38,9 +39,10 @@ class VoiceMessageViewModelTest {
         every { this@mockk.failures } returns this@VoiceMessageViewModelTest.failures
     }
     private val sender = mockk<VoiceMessageSender>()
+    private val player = mockk<VoicePlayer>(relaxed = true)
     private val rules = mockk<VoiceMessageRulesRepository> { coEvery { areAllowed("c1") } returns true }
     private val viewModel by lazy {
-        VoiceMessageViewModel(SavedStateHandle(mapOf("conversationId" to "c1")), recorder, sender, rules)
+        VoiceMessageViewModel(SavedStateHandle(mapOf("conversationId" to "c1")), recorder, sender, rules, player)
     }
 
     private val recording = VoiceRecording("r1", "/cache/r1.m4a", 5_000L, listOf(10, 20))
@@ -69,12 +71,18 @@ class VoiceMessageViewModelTest {
     }
 
     @Test
-    fun `the buttons of the recording bar call the recorder`() {
+    fun `starting a recording stops the voice message that is playing`() {
         viewModel.onRecordRequested()
+
+        verify(exactly = 1) { player.stop() }
+        verify(exactly = 1) { recorder.start() }
+    }
+
+    @Test
+    fun `the buttons of the recording bar call the recorder`() {
         viewModel.onStopClicked()
         viewModel.onDiscardClicked()
 
-        verify(exactly = 1) { recorder.start() }
         verify(exactly = 1) { recorder.stop() }
         verify(exactly = 1) { recorder.discard() }
     }

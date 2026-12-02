@@ -9,6 +9,7 @@ import com.mowtiie.mesgard.domain.repository.VoiceMessageRulesRepository
 import com.mowtiie.mesgard.domain.repository.VoiceMessageSender
 import com.mowtiie.mesgard.domain.voice.RecorderFailure
 import com.mowtiie.mesgard.domain.voice.RecorderState
+import com.mowtiie.mesgard.domain.voice.VoicePlayer
 import com.mowtiie.mesgard.domain.voice.VoiceRecorder
 import com.mowtiie.mesgard.ui.navigation.ConversationRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,6 +40,7 @@ internal class VoiceMessageViewModel @Inject constructor(
     private val recorder: VoiceRecorder,
     private val sender: VoiceMessageSender,
     private val rules: VoiceMessageRulesRepository,
+    private val player: VoicePlayer,
 ) : ViewModel() {
     private val conversationId = savedStateHandle.toRoute<ConversationRoute>().conversationId
     private val mutableUiState = MutableStateFlow(VoiceMessageUiState())
@@ -56,7 +58,10 @@ internal class VoiceMessageViewModel @Inject constructor(
         }
     }
 
-    fun onRecordRequested() = recorder.start()
+    fun onRecordRequested() {
+        player.stop()
+        recorder.start()
+    }
 
     fun onMicrophoneDenied() = mutableUiState.update { it.copy(error = ConversationError.MICROPHONE_PERMISSION_DENIED) }
 

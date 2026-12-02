@@ -65,6 +65,7 @@ internal data class MessageActions(
     val onImageClick: (Attachment) -> Unit = {},
     val onImageShown: (Attachment) -> Unit = {},
     val onRetryDownload: (Attachment) -> Unit = {},
+    val voice: VoiceMessageActions = VoiceMessageActions(),
 )
 
 /** Whether messages are being selected, whether this one is, and what a tap or a long press on it does. */
@@ -192,6 +193,7 @@ private fun BubbleContent(
                 actions.onImageClick,
                 actions.onImageShown,
                 actions.onRetryDownload,
+                actions.voice,
             )
             MessageMetadataLabel(message, Modifier.align(Alignment.End))
         } else {
