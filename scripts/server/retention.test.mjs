@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { deleteFiles, parseBatch, runRetention, storageHeaders } from "./retention.mjs";
 import { CliError } from "./supabase.mjs";
 
-const URL = "http://127.0.0.1:54321";
+const URL = "http://127.0.0.1:56321";
 
 /** A server with `waiting` messages to erase, two files per round, answering like the database does. */
 function fakeServer({ organizations = 1, rounds = [{ waiting: 2, paths: ["a/b/1", "a/b/2"] }, { waiting: 0, paths: [] }] } = {}) {

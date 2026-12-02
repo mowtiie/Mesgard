@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 30
     env:
       # The build reads these for BuildConfig only; the unit tests never contact a server.
-      SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_URL: http://127.0.0.1:56321
       SUPABASE_ANON_KEY: ci-placeholder-anon-key
     steps:
       - uses: actions/checkout@v4
