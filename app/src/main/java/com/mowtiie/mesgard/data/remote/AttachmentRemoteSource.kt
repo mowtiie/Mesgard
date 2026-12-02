@@ -2,6 +2,7 @@ package com.mowtiie.mesgard.data.remote
 
 import com.mowtiie.mesgard.data.local.AttachmentEntity
 import com.mowtiie.mesgard.data.local.MessageEntity
+import com.mowtiie.mesgard.data.local.toWaveform
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.storage.UploadData
@@ -69,6 +70,10 @@ internal class SupabaseAttachmentRemoteSource @Inject constructor(private val cl
                                     put("file_name", it.fileName)
                                     it.width?.let { width -> put("width", width) }
                                     it.height?.let { height -> put("height", height) }
+                                    it.durationMs?.let { duration -> put("duration_ms", duration) }
+                                    it.waveform?.let { waveform ->
+                                        put("waveform", waveform.toWaveform().toJsonArray())
+                                    }
                                 },
                             )
                         }
@@ -77,3 +82,5 @@ internal class SupabaseAttachmentRemoteSource @Inject constructor(private val cl
             },
         ).decodeAs<String>()
 }
+
+private fun List<Int>.toJsonArray() = buildJsonArray { forEach { add(JsonPrimitive(it)) } }

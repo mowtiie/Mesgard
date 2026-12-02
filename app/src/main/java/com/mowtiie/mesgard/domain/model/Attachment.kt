@@ -1,5 +1,7 @@
 package com.mowtiie.mesgard.domain.model
 
+import com.mowtiie.mesgard.domain.voice.VOICE_MESSAGE_MIME_TYPE
+
 internal data class Attachment(
     val id: String,
     val messageId: String,
@@ -10,10 +12,14 @@ internal data class Attachment(
     val localPath: String?,
     val width: Int? = null,
     val height: Int? = null,
+    val durationMs: Int? = null,
+    val waveform: List<Int> = emptyList(),
 ) {
     val isImage: Boolean get() = mimeType.startsWith("image/")
 
     val isGif: Boolean get() = mimeType == "image/gif"
+
+    val isVoiceMessage: Boolean get() = mimeType == VOICE_MESSAGE_MIME_TYPE
 
     /** Width divided by height, or null when the pixel size is not known. */
     val aspectRatio: Float?

@@ -28,4 +28,6 @@ internal data class AttachmentEntity(
     val width: Int? = null,
     val height: Int? = null,
     @ColumnInfo(name = "local_path") val localPath: String? = null,
+    @ColumnInfo(name = "duration_ms") val durationMs: Int? = null,
+    val waveform: String? = null,
 )
