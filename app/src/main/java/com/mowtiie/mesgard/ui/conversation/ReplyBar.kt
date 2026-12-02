@@ -39,7 +39,11 @@ internal fun ReplyBar(target: ReplyTarget, onDrop: () -> Unit, modifier: Modifie
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = target.text.ifBlank { stringResource(R.string.conversation_attachment_preview) },
+                    text =
+                    target.voiceDurationMs?.let {
+                        stringResource(R.string.voice_message_preview, formatDuration(it))
+                    }
+                        ?: target.text.ifBlank { stringResource(R.string.conversation_attachment_preview) },
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = BAR_MAX_LINES,
                     overflow = TextOverflow.Ellipsis,

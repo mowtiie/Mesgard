@@ -34,6 +34,7 @@ import com.mowtiie.mesgard.ui.common.AvatarImage
 import com.mowtiie.mesgard.ui.common.InitialAvatar
 import com.mowtiie.mesgard.ui.common.SelectedAvatar
 import com.mowtiie.mesgard.ui.common.fallbackTitleResource
+import com.mowtiie.mesgard.ui.conversation.formatDuration
 import com.mowtiie.mesgard.ui.theme.MesgardTheme
 
 private val MutedIconSize = 16.dp
@@ -83,6 +84,10 @@ internal fun ConversationRow(
                 text = when {
                     typingNames.isNotEmpty() -> typingPreview(conversation.type, typingNames)
                     conversation.lastMessagePreview == null -> stringResource(R.string.conversation_no_messages)
+                    conversation.lastMessageVoiceDurationMs != null -> stringResource(
+                        R.string.voice_message_preview,
+                        formatDuration(conversation.lastMessageVoiceDurationMs),
+                    )
                     conversation.lastMessagePreview.isBlank() -> stringResource(
                         R.string.conversation_attachment_preview,
                     )

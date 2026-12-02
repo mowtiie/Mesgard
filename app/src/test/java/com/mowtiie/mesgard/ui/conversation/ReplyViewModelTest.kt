@@ -1,5 +1,6 @@
 package com.mowtiie.mesgard.ui.conversation
 
+import com.mowtiie.mesgard.domain.model.Attachment
 import com.mowtiie.mesgard.domain.model.Message
 import com.mowtiie.mesgard.domain.model.MessageStatus
 import org.junit.Assert.assertEquals
@@ -30,6 +31,24 @@ class ReplyViewModelTest {
         assertEquals("m1", target?.messageId)
         assertEquals("Ana", target?.senderName)
         assertEquals(120, target?.text?.length)
+    }
+
+    @Test
+    fun `replying to a voice message keeps its length`() {
+        val voice = Attachment(
+            id = "a1",
+            messageId = "m1",
+            fileName = "voice-message.m4a",
+            mimeType = "audio/mp4",
+            sizeBytes = 1_024,
+            storagePath = "c1/m1/a1",
+            localPath = null,
+            durationMs = 42_000,
+        )
+
+        viewModel.onReplyRequested(message("").copy(attachments = listOf(voice)))
+
+        assertEquals(42_000L, viewModel.target.value?.voiceDurationMs)
     }
 
     @Test

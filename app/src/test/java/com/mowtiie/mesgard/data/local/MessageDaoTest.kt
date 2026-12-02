@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.mowtiie.mesgard.domain.model.MessageStatus
 import com.mowtiie.mesgard.testing.InMemoryDatabaseRule
 import com.mowtiie.mesgard.testing.TEST_SENDER_ID
+import com.mowtiie.mesgard.testing.conversationEntity
 import com.mowtiie.mesgard.testing.messageEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -179,5 +180,33 @@ class MessageDaoTest {
         const val OLDER = 1_000L
         const val NEWER = 2_000L
         const val PAGE_SIZE = 50
+    }
+
+    @Test
+    fun `a reply to a voice message carries the length of the voice message`() = runTest {
+        databaseRule.database.conversationDao().upsertAll(listOf(conversationEntity("chat")))
+        messageDao.upsertAll(
+            listOf(
+                messageEntity(id = "original", conversationId = "chat", createdAt = 1_000L, body = ""),
+                messageEntity(id = "answer", conversationId = "chat", createdAt = 2_000L).copy(replyToId = "original"),
+            ),
+        )
+        databaseRule.database.attachmentDao().upsertAll(
+            listOf(
+                AttachmentEntity(
+                    id = "a1",
+                    messageId = "original",
+                    storagePath = "c/original/a1",
+                    mimeType = "audio/mp4",
+                    sizeBytes = 1_024,
+                    fileName = "voice-message.m4a",
+                    durationMs = 42_000,
+                ),
+            ),
+        )
+
+        val answer = messageDao.observeTimeline("chat", 10).first().first { it.id == "answer" }
+
+        assertEquals(42_000, answer.replyVoiceDurationMs)
     }
 }

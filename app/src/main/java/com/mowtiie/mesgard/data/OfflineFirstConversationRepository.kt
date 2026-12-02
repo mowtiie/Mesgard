@@ -117,6 +117,7 @@ internal class OfflineFirstConversationRepository @Inject constructor(
         type = item.type,
         title = item.title,
         lastMessagePreview = item.lastMessageBody,
+        lastMessageVoiceDurationMs = item.lastMessageVoiceDurationMs?.toLong(),
         lastActivityAtEpochMillis = item.activityAtEpochMillis,
         unreadCount = item.unreadCount,
         canPost = item.canPost,

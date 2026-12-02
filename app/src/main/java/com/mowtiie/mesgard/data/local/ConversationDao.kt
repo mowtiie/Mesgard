@@ -25,6 +25,7 @@ internal data class ConversationListItem(
     val lastMessageBody: String?,
     val activityAtEpochMillis: Long,
     val peerUserId: String? = null,
+    val lastMessageVoiceDurationMs: Int? = null,
 )
 
 private const val CONVERSATION_ITEM_SELECT = """
@@ -34,7 +35,9 @@ private const val CONVERSATION_ITEM_SELECT = """
         c.marked_unread AS markedUnread, c.org_id AS orgId, c.group_path AS groupPath,
         c.group_id AS groupId, c.group_avatar_version AS groupAvatarVersion,
         m.body AS lastMessageBody, COALESCE(m.created_at, c.created_at) AS activityAtEpochMillis,
-        (SELECT user_id FROM direct_peers WHERE conversation_id = c.id LIMIT 1) AS peerUserId
+        (SELECT user_id FROM direct_peers WHERE conversation_id = c.id LIMIT 1) AS peerUserId,
+        (SELECT duration_ms FROM attachments WHERE message_id = m.id AND mime_type = 'audio/mp4' LIMIT 1)
+            AS lastMessageVoiceDurationMs
     FROM conversations AS c
     LEFT JOIN messages AS m ON m.id = (
         SELECT id FROM messages WHERE conversation_id = c.id ORDER BY created_at DESC, id DESC LIMIT 1

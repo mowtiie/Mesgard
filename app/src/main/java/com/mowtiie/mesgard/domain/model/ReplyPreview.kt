@@ -10,4 +10,5 @@ internal data class ReplyPreview(
     val senderName: String?,
     val body: String,
     val isDeleted: Boolean,
+    val voiceDurationMs: Long? = null,
 )

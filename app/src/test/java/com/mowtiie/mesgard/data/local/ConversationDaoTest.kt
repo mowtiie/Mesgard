@@ -39,6 +39,37 @@ class ConversationDaoTest {
     }
 
     @Test
+    fun `the list knows the length of a last message that is a voice message`() = runTest {
+        conversationDao.upsertAll(listOf(conversationEntity("voice"), conversationEntity("text")))
+        messageDao.upsertAll(
+            listOf(
+                messageEntity(id = "m1", conversationId = "voice", createdAt = OLDER, body = ""),
+                messageEntity(id = "m2", conversationId = "text", createdAt = OLDER),
+            ),
+        )
+        databaseRule.database.attachmentDao().upsertAll(
+            listOf(
+                AttachmentEntity(
+                    id = "a1",
+                    messageId = "m1",
+                    storagePath = "c/m1/a1",
+                    mimeType = "audio/mp4",
+                    sizeBytes = 1_024,
+                    fileName = "voice-message.m4a",
+                    durationMs = 42_000,
+                ),
+            ),
+        )
+
+        conversationDao.observeList(PAGE_SIZE).test {
+            val items = awaitItem().associateBy { it.id }
+            assertEquals(42_000, items.getValue("voice").lastMessageVoiceDurationMs)
+            assertNull(items.getValue("text").lastMessageVoiceDurationMs)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `lists group conversations like any other`() = runTest {
         conversationDao.upsertAll(
             listOf(

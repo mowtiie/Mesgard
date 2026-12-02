@@ -825,6 +825,7 @@
     <string name="voice_message_delete">Delete recording</string>
     <string name="voice_message_send">Send voice message</string>
     <string name="voice_message_recorded">Voice message, %1$s</string>
+    <string name="voice_message_preview">Voice message (%1$s)</string>
     <string name="voice_message_play">Play voice message</string>
     <string name="voice_message_pause">Pause voice message</string>
     <string name="voice_message_progress">%1$s / %2$s</string>

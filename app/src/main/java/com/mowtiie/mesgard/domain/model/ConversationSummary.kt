@@ -7,6 +7,8 @@ internal data class ConversationSummary(
     val type: ConversationType,
     val title: String?,
     val lastMessagePreview: String?,
+    /** The length of the voice message when the last message is one that this phone knows the length of. */
+    val lastMessageVoiceDurationMs: Long? = null,
     val lastActivityAtEpochMillis: Long,
     val unreadCount: Int,
     val canPost: Boolean,

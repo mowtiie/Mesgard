@@ -73,6 +73,10 @@ private const val QUOTE_BACKGROUND_ALPHA = 0.5f
 private fun quoteText(reply: ReplyPreview): String = when {
     !reply.isLoaded -> stringResource(R.string.message_reply_original)
     reply.isDeleted -> stringResource(R.string.message_deleted)
+    reply.voiceDurationMs != null -> stringResource(
+        R.string.voice_message_preview,
+        formatDuration(reply.voiceDurationMs),
+    )
     reply.body.isBlank() -> stringResource(R.string.conversation_attachment_preview)
     else -> reply.body
 }

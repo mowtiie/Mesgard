@@ -22,6 +22,7 @@ internal data class TimelineMessage(
     val replySenderName: String?,
     val replyDeletedAtEpochMillis: Long?,
     val mentionedUserIds: String?,
+    val replyVoiceDurationMs: Int? = null,
 )
 
 @Dao
@@ -39,7 +40,9 @@ internal interface MessageDao {
             m.edited_at AS editedAtEpochMillis, m.deleted_at AS deletedAtEpochMillis, m.status AS status,
             m.reply_to_id AS replyToId, r.id AS replyOriginalId, r.body AS replyBody,
             rp.display_name AS replySenderName, r.deleted_at AS replyDeletedAtEpochMillis,
-            m.mentioned_user_ids AS mentionedUserIds
+            m.mentioned_user_ids AS mentionedUserIds,
+            (SELECT duration_ms FROM attachments WHERE message_id = r.id AND mime_type = 'audio/mp4' LIMIT 1)
+                AS replyVoiceDurationMs
         FROM messages AS m
         LEFT JOIN profiles AS p ON p.id = m.sender_id
         LEFT JOIN messages AS r ON r.id = m.reply_to_id

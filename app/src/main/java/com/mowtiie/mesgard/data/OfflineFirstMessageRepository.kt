@@ -196,6 +196,7 @@ private fun replyPreviewOf(messageId: String, item: TimelineMessage) = ReplyPrev
     senderName = item.replySenderName,
     body = item.replyBody.orEmpty(),
     isDeleted = item.replyDeletedAtEpochMillis != null,
+    voiceDurationMs = item.replyVoiceDurationMs?.toLong(),
 )
 
 private fun rejectionFor(
