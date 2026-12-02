@@ -65,8 +65,8 @@ class OfflineFirstMessageRepositoryTest {
             remoteSource,
             sendScheduler,
             AttachmentIntake(attachmentImporter),
+            OutgoingMessageQueue(databaseRule.database, sendScheduler, clock),
             authRepository,
-            clock,
         )
     }
 

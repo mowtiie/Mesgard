@@ -6,14 +6,11 @@ import com.mowtiie.mesgard.data.attachment.IntakeResult
 import com.mowtiie.mesgard.data.local.AttachmentEntity
 import com.mowtiie.mesgard.data.local.MesgardDatabase
 import com.mowtiie.mesgard.data.local.MessageDao
-import com.mowtiie.mesgard.data.local.MessageEntity
 import com.mowtiie.mesgard.data.local.TimelineMessage
-import com.mowtiie.mesgard.data.local.upsert
 import com.mowtiie.mesgard.data.remote.MessageDto
 import com.mowtiie.mesgard.data.remote.MessageRemoteSource
 import com.mowtiie.mesgard.data.remote.RemoteOutcome
 import com.mowtiie.mesgard.data.remote.attemptRemote
-import com.mowtiie.mesgard.data.remote.joinIds
 import com.mowtiie.mesgard.data.remote.parseEpochMillis
 import com.mowtiie.mesgard.data.remote.splitIds
 import com.mowtiie.mesgard.data.remote.toDomain
@@ -32,7 +29,6 @@ import com.mowtiie.mesgard.domain.repository.MAX_MESSAGE_LENGTH
 import com.mowtiie.mesgard.domain.repository.MESSAGE_PAGE_SIZE
 import com.mowtiie.mesgard.domain.repository.MessageRepository
 import java.io.File
-import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -47,8 +43,8 @@ internal class OfflineFirstMessageRepository @Inject constructor(
     private val remoteSource: MessageRemoteSource,
     private val sendScheduler: MessageSendScheduler,
     private val attachmentIntake: AttachmentIntake,
+    private val outgoingQueue: OutgoingMessageQueue,
     private val authRepository: AuthRepository,
-    private val clock: Clock,
 ) : MessageRepository {
     private val messageDao = database.messageDao()
     private val conversationDao = database.conversationDao()
@@ -109,34 +105,23 @@ internal class OfflineFirstMessageRepository @Inject constructor(
         return if (rejection != null || senderId == null) {
             SendResult.Rejected(rejection ?: SendRejection.NOT_SIGNED_IN)
         } else {
-            queue(
-                NewMessage(UUID.randomUUID().toString(), conversationId, senderId, text, replyToId, mentionedUserIds),
-                attachmentUris,
-            )
+            val draft =
+                OutgoingMessage(
+                    UUID.randomUUID().toString(),
+                    conversationId,
+                    senderId,
+                    text,
+                    replyToId,
+                    mentionedUserIds,
+                )
+            when (val intake = attachmentIntake.prepare(conversationId, draft.id, attachmentUris)) {
+                is IntakeResult.Rejected -> SendResult.Rejected(intake.reason)
+                is IntakeResult.Ready -> {
+                    outgoingQueue.enqueue(draft, intake.attachments)
+                    SendResult.Queued
+                }
+            }
         }
-    }
-
-    private suspend fun queue(draft: NewMessage, attachmentUris: List<String>): SendResult {
-        val attachments = when (val intake = attachmentIntake.prepare(draft.conversationId, draft.id, attachmentUris)) {
-            is IntakeResult.Rejected -> return SendResult.Rejected(intake.reason)
-            is IntakeResult.Ready -> intake.attachments
-        }
-        val message = MessageEntity(
-            id = draft.id,
-            conversationId = draft.conversationId,
-            senderId = draft.senderId,
-            body = draft.body,
-            createdAtEpochMillis = clock.millis(),
-            status = MessageStatus.PENDING,
-            replyToId = draft.replyToId,
-            mentionedUserIds = draft.mentionedUserIds.joinIds(),
-        )
-        database.withTransaction {
-            messageDao.upsert(message)
-            attachmentDao.upsertAll(attachments)
-        }
-        sendScheduler.schedule(message.id, message.conversationId)
-        return SendResult.Queued
     }
 
     override suspend fun retry(messageId: String) {
@@ -211,15 +196,6 @@ private fun replyPreviewOf(messageId: String, item: TimelineMessage) = ReplyPrev
     senderName = item.replySenderName,
     body = item.replyBody.orEmpty(),
     isDeleted = item.replyDeletedAtEpochMillis != null,
-)
-
-private data class NewMessage(
-    val id: String,
-    val conversationId: String,
-    val senderId: String,
-    val body: String,
-    val replyToId: String?,
-    val mentionedUserIds: List<String>,
 )
 
 private fun rejectionFor(
