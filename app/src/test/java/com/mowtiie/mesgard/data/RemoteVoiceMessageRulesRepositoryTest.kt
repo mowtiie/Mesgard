@@ -3,10 +3,14 @@ package com.mowtiie.mesgard.data
 import com.mowtiie.mesgard.data.local.ConversationDao
 import com.mowtiie.mesgard.data.remote.VoiceMessageRulesDto
 import com.mowtiie.mesgard.data.remote.VoiceMessageRulesRemoteSource
+import com.mowtiie.mesgard.domain.model.AdminError
+import com.mowtiie.mesgard.domain.model.AdminResult
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,6 +58,31 @@ class RemoteVoiceMessageRulesRepositoryTest {
         coEvery { conversationDao.findOrgId("unknown") } returns null
 
         assertTrue(repository.areAllowed("unknown"))
+    }
+
+    @Test
+    fun `an organization admin reads whether voice messages are allowed`() = runTest {
+        coEvery { remote.rules(ORG_ID) } returns VoiceMessageRulesDto(enabled = false)
+
+        assertEquals(AdminResult.Success(false), repository.isAllowed(ORG_ID))
+    }
+
+    @Test
+    fun `a failure to read the setting is reported to the organization admin`() = runTest {
+        coEvery { remote.rules(ORG_ID) } throws IOException("Offline")
+
+        assertEquals(AdminResult.Failure(AdminError.NETWORK_UNAVAILABLE), repository.isAllowed(ORG_ID))
+    }
+
+    @Test
+    fun `turning voice messages off is sent to the server and remembered`() = runTest {
+        coEvery { remote.setPolicy(ORG_ID, false) } returns Unit
+        coEvery { remote.rules(ORG_ID) } throws IOException("Offline")
+
+        assertEquals(AdminResult.Success(Unit), repository.setAllowed(ORG_ID, false))
+
+        coVerify(exactly = 1) { remote.setPolicy(ORG_ID, false) }
+        assertFalse(repository.areAllowed(CONVERSATION_ID))
     }
 
     private companion object {

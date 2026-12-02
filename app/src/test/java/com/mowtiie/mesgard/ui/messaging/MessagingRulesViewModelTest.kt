@@ -9,6 +9,7 @@ import com.mowtiie.mesgard.domain.model.MessagingRules
 import com.mowtiie.mesgard.domain.model.OrgRole
 import com.mowtiie.mesgard.domain.repository.AccountRepository
 import com.mowtiie.mesgard.domain.repository.MessagingRulesRepository
+import com.mowtiie.mesgard.domain.repository.VoiceMessageRulesRepository
 import com.mowtiie.mesgard.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -29,13 +30,19 @@ class MessagingRulesViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val repository = mockk<MessagingRulesRepository>()
+    private val voiceRules = mockk<VoiceMessageRulesRepository>()
     private val accountRepository = mockk<AccountRepository>()
 
-    private fun viewModel(current: MessagingRules = MessagingRules()): MessagingRulesViewModel {
+    private fun viewModel(
+        current: MessagingRules = MessagingRules(),
+        voiceAllowed: Boolean = true,
+    ): MessagingRulesViewModel {
         every { accountRepository.observeAccount() } returns
             flowOf(Account("Ana", null, listOf(AccountMembership("org", "School", OrgRole.ORG_ADMIN))))
         coEvery { repository.rules("org") } returns AdminResult.Success(current)
-        return MessagingRulesViewModel(ObserveAdminOrganization(accountRepository), repository)
+        coEvery { voiceRules.isAllowed("org") } returns AdminResult.Success(voiceAllowed)
+        coEvery { voiceRules.setAllowed(any(), any()) } returns AdminResult.Success(Unit)
+        return MessagingRulesViewModel(ObserveAdminOrganization(accountRepository), repository, voiceRules)
     }
 
     @Test
@@ -101,5 +108,50 @@ class MessagingRulesViewModelTest {
 
         assertEquals(AdminError.NOT_ALLOWED, viewModel.uiState.value.error)
         assertFalse(viewModel.uiState.value.isSaved)
+    }
+
+    @Test
+    fun `whether voice messages are allowed is shown`() = runTest {
+        val state = viewModel(voiceAllowed = false).uiState.value
+
+        assertFalse(state.isVoiceMessagesAllowed)
+        assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun `saving sends the voice message setting only when it changed`() = runTest {
+        coEvery { repository.setRules(any(), any()) } returns AdminResult.Success(Unit)
+        val unchanged = viewModel()
+        unchanged.onSaveClicked()
+        coVerify(exactly = 0) { voiceRules.setAllowed(any(), any()) }
+
+        val changed = viewModel()
+        changed.onVoiceMessagesChanged(false)
+        changed.onSaveClicked()
+        coVerify(exactly = 1) { voiceRules.setAllowed("org", false) }
+        assertTrue(changed.uiState.value.isSaved)
+    }
+
+    @Test
+    fun `the voice message setting is not sent when the other rules could not be saved`() = runTest {
+        val viewModel = viewModel()
+        coEvery { repository.setRules(any(), any()) } returns AdminResult.Failure(AdminError.NETWORK_UNAVAILABLE)
+        viewModel.onVoiceMessagesChanged(false)
+
+        viewModel.onSaveClicked()
+
+        coVerify(exactly = 0) { voiceRules.setAllowed(any(), any()) }
+        assertEquals(AdminError.NETWORK_UNAVAILABLE, viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `a failure to read the voice message setting is shown`() = runTest {
+        val viewModel = viewModel()
+        coEvery { voiceRules.isAllowed("org") } returns AdminResult.Failure(AdminError.NETWORK_UNAVAILABLE)
+
+        val failed = MessagingRulesViewModel(ObserveAdminOrganization(accountRepository), repository, voiceRules)
+
+        assertEquals(AdminError.NETWORK_UNAVAILABLE, failed.uiState.value.error)
+        assertTrue(viewModel.uiState.value.isVoiceMessagesAllowed)
     }
 }

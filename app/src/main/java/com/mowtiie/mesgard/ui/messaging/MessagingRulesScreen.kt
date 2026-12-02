@@ -96,6 +96,12 @@ internal fun MessagingRulesScreenRoute(
                 onCheckedChange = viewModel::onBlockChanged,
             )
             SwitchRow(
+                title = R.string.messaging_rules_voice_title,
+                summary = R.string.messaging_rules_voice_summary,
+                checked = uiState.isVoiceMessagesAllowed,
+                onCheckedChange = viewModel::onVoiceMessagesChanged,
+            )
+            SwitchRow(
                 title = R.string.messaging_rules_quiet_title,
                 summary = R.string.messaging_rules_quiet_summary,
                 checked = rules.hasQuietHours,

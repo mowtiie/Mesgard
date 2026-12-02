@@ -825,6 +825,8 @@
     <string name="voice_message_delete">Delete recording</string>
     <string name="voice_message_send">Send voice message</string>
     <string name="voice_message_recorded">Voice message, %1$s</string>
+    <string name="messaging_rules_voice_title">Voice messages</string>
+    <string name="messaging_rules_voice_summary">Members can send recorded voice messages.</string>
     <string name="voice_message_preview">Voice message (%1$s)</string>
     <string name="voice_message_play">Play voice message</string>
     <string name="voice_message_pause">Pause voice message</string>
