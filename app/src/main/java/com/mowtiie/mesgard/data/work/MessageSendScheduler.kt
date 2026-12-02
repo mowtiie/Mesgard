@@ -15,6 +15,9 @@ import javax.inject.Inject
 
 private const val BACKOFF_DELAY_SECONDS = 10L
 
+/** Marks the jobs that send a message, so the messages still waiting can be counted. */
+internal const val SEND_MESSAGES_TAG = "send-messages"
+
 /** Background work that needs a connection and survives a restart. */
 internal interface MessageSendScheduler {
     /** Messages of one conversation are sent one after the other, so they arrive in the order they were written. */
@@ -29,6 +32,7 @@ internal class WorkManagerMessageSendScheduler @Inject constructor(@ApplicationC
     override fun schedule(messageId: String, conversationId: String) {
         val request = OneTimeWorkRequestBuilder<SendMessageWorker>()
             .setInputData(workDataOf(SendMessageWorker.KEY_MESSAGE_ID to messageId))
+            .addTag(SEND_MESSAGES_TAG)
             .setConstraints(connected())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_DELAY_SECONDS, TimeUnit.SECONDS)
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)

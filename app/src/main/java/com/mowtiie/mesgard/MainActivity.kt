@@ -19,12 +19,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.mowtiie.mesgard.data.local.security.LocalKeyRecovery
 import com.mowtiie.mesgard.data.push.EXTRA_CONVERSATION_ID
 import com.mowtiie.mesgard.domain.lifecycle.AppVisibility
 import com.mowtiie.mesgard.domain.lock.AppLock
 import com.mowtiie.mesgard.domain.repository.DeviceSettingsRepository
 import com.mowtiie.mesgard.domain.server.ServerConfigStore
 import com.mowtiie.mesgard.ui.MesgardApp
+import com.mowtiie.mesgard.ui.recovery.KeyRecoveryNotice
+import com.mowtiie.mesgard.ui.recovery.KeyRecoveryScreen
 import com.mowtiie.mesgard.ui.server.ServerSetupError
 import com.mowtiie.mesgard.ui.server.ServerSetupPrefill
 import com.mowtiie.mesgard.ui.server.ServerSetupRoute
@@ -53,6 +56,9 @@ class MainActivity : FragmentActivity() {
     @Inject
     internal lateinit var serverConfigStore: ServerConfigStore
 
+    @Inject
+    internal lateinit var keyRecovery: LocalKeyRecovery
+
     private val serverStartup: ServerStartupViewModel by viewModels()
 
     private var conversationToOpen by mutableStateOf<String?>(null)
@@ -64,6 +70,10 @@ class MainActivity : FragmentActivity() {
         applyScreenPrivacy(deviceSettings.settings.value.screenPrivacyEnabled)
         conversationToOpen = intent.getStringExtra(EXTRA_CONVERSATION_ID)
         setupPrefill = parseSetupLink(intent.data)
+        if (keyRecovery.isKeyLost() && keyRecovery.requiresConfirmation()) {
+            showKeyRecoveryConfirmation()
+            return
+        }
         setContent {
             val settings by deviceSettings.settings.collectAsStateWithLifecycle()
             val darkTheme = settings.themeMode.isDark(isSystemInDarkTheme())
@@ -77,6 +87,9 @@ class MainActivity : FragmentActivity() {
                         onFinished = ::onServerSetupFinished,
                     )
                 } else {
+                    if (keyRecovery.restoredNotice.collectAsStateWithLifecycle().value) {
+                        KeyRecoveryNotice(onDismiss = keyRecovery::onNoticeShown)
+                    }
                     MesgardApp(
                         conversationToOpen = conversationToOpen,
                         onConversationOpened = { conversationToOpen = null },
@@ -88,6 +101,27 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 deviceSettings.settings.collect { applyScreenPrivacy(it.screenPrivacyEnabled) }
+            }
+        }
+    }
+
+    /** Nothing that reads the database may start before the person has agreed to erase it. */
+    private fun showKeyRecoveryConfirmation() {
+        setContent {
+            val settings by deviceSettings.settings.collectAsStateWithLifecycle()
+            MesgardTheme(
+                darkTheme = settings.themeMode.isDark(isSystemInDarkTheme()),
+                contrast = settings.contrast,
+                dynamicColor = settings.dynamicColor,
+            ) {
+                KeyRecoveryScreen(
+                    pendingMessageCount = keyRecovery.pendingMessageCount(),
+                    onEraseClicked = {
+                        keyRecovery.confirmErasure()
+                        recreate()
+                    },
+                    onNotNowClicked = ::finish,
+                )
             }
         }
     }

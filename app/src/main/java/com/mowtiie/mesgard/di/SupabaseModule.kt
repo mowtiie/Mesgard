@@ -3,6 +3,7 @@ package com.mowtiie.mesgard.di
 import android.content.Context
 import com.mowtiie.mesgard.data.auth.EncryptedSessionManager
 import com.mowtiie.mesgard.data.local.security.EncryptedFile
+import com.mowtiie.mesgard.data.local.security.SESSION_FILE_NAME
 import com.mowtiie.mesgard.data.local.security.SecretCipher
 import com.mowtiie.mesgard.domain.server.ServerConfig
 import com.mowtiie.mesgard.domain.server.ServerConfigStore
@@ -22,8 +23,6 @@ import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
 import java.io.File
 import javax.inject.Singleton
-
-private const val SESSION_FILE_NAME = "session.bin"
 
 // The Sign in screen is not shown before a server is set up, so these are never contacted.
 private const val UNCONFIGURED_URL = "https://server-not-configured.invalid"

@@ -12,6 +12,8 @@ import com.mowtiie.mesgard.data.local.ProfileDao
 import com.mowtiie.mesgard.data.local.security.DatabaseKeyMigrator
 import com.mowtiie.mesgard.data.local.security.DatabasePassphraseProvider
 import com.mowtiie.mesgard.data.local.security.EncryptedFile
+import com.mowtiie.mesgard.data.local.security.LocalKeyRecovery
+import com.mowtiie.mesgard.data.local.security.PASSPHRASE_FILE_NAME
 import com.mowtiie.mesgard.data.local.security.SecretCipher
 import com.mowtiie.mesgard.data.local.security.SqlCipherDatabaseKeyring
 import dagger.Module
@@ -24,7 +26,6 @@ import javax.inject.Singleton
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 private const val SQLCIPHER_LIBRARY = "sqlcipher"
-private const val PASSPHRASE_FILE_NAME = "database.key"
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -42,8 +43,10 @@ internal object DatabaseModule {
     fun provideDatabase(
         @ApplicationContext context: Context,
         passphraseProvider: DatabasePassphraseProvider,
+        keyRecovery: LocalKeyRecovery,
     ): MesgardDatabase {
         System.loadLibrary(SQLCIPHER_LIBRARY)
+        keyRecovery.ensureReadable()
         val key = DatabaseKeyMigrator(SqlCipherDatabaseKeyring())
             .prepare(context.getDatabasePath(MesgardDatabase.NAME), passphraseProvider.getOrCreate())
         return Room.databaseBuilder(context, MesgardDatabase::class.java, MesgardDatabase.NAME)

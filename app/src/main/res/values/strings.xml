@@ -827,6 +827,16 @@
     <string name="voice_message_recorded">Voice message, %1$s</string>
     <string name="messaging_rules_voice_title">Voice messages</string>
     <string name="messaging_rules_voice_summary">Members can send recorded voice messages.</string>
+    <string name="key_recovery_title">Local data cannot be read</string>
+    <string name="key_recovery_message">The key that protects the data on this phone is no longer available, for example after the phone was restored or its screen lock was reset. The data on this phone must be erased. Your conversations are fetched from the server again after you sign in.</string>
+    <plurals name="key_recovery_pending">
+        <item quantity="one">%d message waiting to be sent will be lost.</item>
+        <item quantity="other">%d messages waiting to be sent will be lost.</item>
+    </plurals>
+    <string name="key_recovery_erase">Erase and continue</string>
+    <string name="key_recovery_not_now">Not now</string>
+    <string name="key_recovery_notice_title">Local data erased</string>
+    <string name="key_recovery_notice_message">Data on this phone could not be read, so it was erased. Sign in again and your conversations are fetched from the server.</string>
     <string name="voice_message_preview">Voice message (%1$s)</string>
     <string name="voice_message_play">Play voice message</string>
     <string name="voice_message_pause">Pause voice message</string>
