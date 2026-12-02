@@ -1,5 +1,13 @@
 import { assertEquals, assertNotMatch } from "jsr:@std/assert@1";
-import { buildContent, buildPushBody, type Delivery, GENERIC_BODY, MAX_TEXT_LENGTH, truncate } from "./payload.ts";
+import {
+  buildContent,
+  buildPushBody,
+  type Delivery,
+  GENERIC_BODY,
+  MAX_TEXT_LENGTH,
+  truncate,
+  VOICE_MESSAGE_BODY,
+} from "./payload.ts";
 
 function delivery(overrides: Partial<Delivery> = {}): Delivery {
   return {
@@ -13,6 +21,7 @@ function delivery(overrides: Partial<Delivery> = {}): Delivery {
     conversation_title: null,
     sender_name: "Ana Reyes",
     body: null,
+    message_kind: "text",
     ...overrides,
   };
 }
@@ -72,10 +81,38 @@ Deno.test("the push body carries only the conversation, title and body", () => {
     conversation_id: "conversation-1",
     title: "Ana Reyes",
     body: GENERIC_BODY,
+    kind: "text",
   });
 });
 
 Deno.test("the push body never contains text that the preview mode does not allow", () => {
   const serialized = buildPushBody(delivery({ preview: "sender_only", body: "secret text" }));
   assertNotMatch(serialized, /secret text/);
+});
+
+Deno.test("sender only mode names a voice message in a direct conversation", () => {
+  const content = buildContent(delivery({ message_kind: "voice" }));
+  assertEquals(content, { title: "Ana Reyes", body: VOICE_MESSAGE_BODY });
+});
+
+Deno.test("sender only mode names a voice message in a group", () => {
+  const content = buildContent(
+    delivery({ message_kind: "voice", conversation_type: "group", conversation_title: "Grade 10 Section A" }),
+  );
+  assertEquals(content, { title: "Grade 10 Section A", body: "Ana Reyes sent a voice message" });
+});
+
+Deno.test("sender and text mode names a voice message because it has no text", () => {
+  const content = buildContent(delivery({ preview: "sender_and_text", message_kind: "voice", body: "" }));
+  assertEquals(content, { title: "Ana Reyes", body: VOICE_MESSAGE_BODY });
+});
+
+Deno.test("hidden mode does not reveal a voice message", () => {
+  const hiddenVoice = delivery({ preview: "hidden", sender_name: null, message_kind: "voice" });
+  assertEquals(buildContent(hiddenVoice), { title: "Mesgard", body: GENERIC_BODY });
+  assertEquals(JSON.parse(buildPushBody(hiddenVoice)).kind, "text");
+});
+
+Deno.test("the push body carries the kind of a voice message", () => {
+  assertEquals(JSON.parse(buildPushBody(delivery({ message_kind: "voice" }))).kind, "voice");
 });

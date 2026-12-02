@@ -11,7 +11,10 @@ export interface Delivery {
   conversation_title: string | null;
   sender_name: string | null;
   body: string | null;
+  message_kind: MessageKind;
 }
+
+export type MessageKind = "text" | "voice";
 
 export interface PushContent {
   title: string;
@@ -20,6 +23,7 @@ export interface PushContent {
 
 export const APP_NAME = "Mesgard";
 export const GENERIC_BODY = "New message";
+export const VOICE_MESSAGE_BODY = "Voice message";
 export const MAX_TEXT_LENGTH = 200;
 
 export function truncate(text: string, maxLength = MAX_TEXT_LENGTH): string {
@@ -42,11 +46,19 @@ export function buildContent(delivery: Delivery): PushContent {
     const text = truncate(delivery.body);
     return { title, body: isDirect ? text : `${sender}: ${text}` };
   }
+  if (delivery.message_kind === "voice") {
+    return { title, body: isDirect ? VOICE_MESSAGE_BODY : `${sender} sent a voice message` };
+  }
   return { title, body: isDirect ? GENERIC_BODY : `${sender} sent a message` };
 }
 
 // The app builds the notification from this JSON, so no text is added by the push service or the system.
 export function buildPushBody(delivery: Delivery): string {
   const { title, body } = buildContent(delivery);
-  return JSON.stringify({ conversation_id: delivery.conversation_id, title, body });
+  return JSON.stringify({
+    conversation_id: delivery.conversation_id,
+    title,
+    body,
+    kind: delivery.preview === "hidden" ? "text" : delivery.message_kind,
+  });
 }
