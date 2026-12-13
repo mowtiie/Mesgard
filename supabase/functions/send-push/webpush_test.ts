@@ -133,6 +133,7 @@ const delivery: Delivery = {
   conversation_title: null,
   sender_name: "Ana",
   body: null,
+  message_kind: "text",
 };
 
 function senderWith(response: () => Response | Promise<Response>) {
