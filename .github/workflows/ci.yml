@@ -119,4 +119,4 @@ jobs:
           node-version: 22
 
       - name: Run tests
-        run: node --test scripts/server/
+        run: node --test "scripts/server/*.test.mjs"
