@@ -13,7 +13,7 @@ Only the latest release on [GitHub Releases](https://github.com/mowtiie/Mesgard/
 Report it privately in one of these ways:
 
 1. Use **Report a vulnerability** on the [Security tab](https://github.com/mowtiie/Mesgard/security/advisories/new) of this repository (private vulnerability reporting).
-2. Or email mowtiie.dev@gmail.com. If the report is sensitive, encrypt it with the PGP key described in the [README](README.md#pgp-signing).
+2. Or email mowtiie.dev@gmail.com. If the report is sensitive, encrypt it with the PGP key described in the [release verification guide](docs/VERIFY.md#pgp-signature).
 
 Please include:
 
